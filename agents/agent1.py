@@ -12,6 +12,16 @@ logging.basicConfig(level=logging.WARNING)
 logging.getLogger("agentspan").setLevel(logging.WARNING)
 logging.getLogger("conductor").setLevel(logging.WARNING)
 
+@tool
+def get_current_time(input:str) -> str:
+    """returns the current local time"""
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+
+#adding memory
+conversation_memory = ConversationMemory(max_messages=50) #dont clog up the context too much
+
 #set up the assistant
 assistant = Agent(
     name="personal_assistant",
@@ -20,7 +30,8 @@ assistant = Agent(
         "You are a concise personal assistant. Use tools when they help"
         "And remember useful user details across turns"
     ),
-    tools=[]
+    tools=[get_current_time],
+    memory=conversation_memory
 )
 
 if __name__=="__main__":
@@ -35,4 +46,8 @@ if __name__=="__main__":
                 continue
             
             result = run(assistant,prompt,runtime=runtime)
-            print(f"Assistant:  {result.output.get('result')}")
+            readable_result = result.output.get('result')
+            conversation_memory.add_user_message(prompt)
+            conversation_memory.add_assistant_message(readable_result)
+            
+            print(f"Assistant: {readable_result}")
